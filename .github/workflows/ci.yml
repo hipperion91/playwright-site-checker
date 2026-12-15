@@ -1,0 +1,98 @@
+# verify  Checkstyle, compile and the framework's unit tests, on every push and pull request: no browser, no site.
+# test    every feature in Chromium against the site, then the Allure report. Runs when a site is known: the
+#         base_url of "Run workflow" (Actions tab), or else the repository variable BASE_URL
+#         (Settings > Secrets and variables > Actions > Variables).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: The site to check, e.g. https://example.com (empty uses the BASE_URL variable)
+        required: false
+        default: ""
+      tags:
+        description: Cucumber tag expression, e.g. @smoke or "not @external" (empty runs everything)
+        required: false
+        default: ""
+      max_pages:
+        description: The most pages the crawler opens
+        required: false
+        default: "50"
+  # A weekly run against the BASE_URL variable: uncomment to enable.
+  # schedule:
+  #   - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Checkstyle, compile and unit tests
+        run: ./mvnw -B -ntp test "-Dtest=*Test,!RunCucumberTest"
+      - name: Keep the unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: target/surefire-reports/
+          retention-days: 7
+
+  test:
+    needs: verify
+    # Pushes test the site only when the BASE_URL variable is set; "Run workflow" can name any site.
+    if: ${{ (inputs.base_url || vars.BASE_URL) != '' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BASE_URL: ${{ inputs.base_url || vars.BASE_URL }}
+      TAGS: ${{ inputs.tags }}
+      MAX_PAGES: ${{ inputs.max_pages || '50' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Cache the Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pom.xml') }}
+      - name: Install Chromium and its system libraries
+        run: |
+          ./mvnw -B -ntp -q test-compile
+          ./mvnw -B -ntp -q exec:java -Dexec.args="install --with-deps chromium"
+      - name: Check ${{ env.BASE_URL }}
+        run: |
+          ./mvnw -B -ntp test -Dtest=RunCucumberTest -DmaxPages="$MAX_PAGES" \
+            ${TAGS:+"-Dcucumber.filter.tags=$TAGS"}
+      - name: Build the Allure report
+        if: always()
+        run: ./mvnw -B -ntp -q allure:report
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            target/site/allure-maven-plugin/
+            target/cucumber/
+            target/traces/
+          retention-days: 14

@@ -114,5 +114,5 @@ Most checks never need to open the page again.
 ```
 
 Checkstyle runs in the `validate` phase. It requires Javadoc on every type and method, and lines of at most 120
-characters. CI (`.gitlab-ci.yml`) runs this verify step first, then the features against the `BASE_URL` CI/CD
-variable.
+characters. CI (`.github/workflows/ci.yml`) runs this verify step on every push, then the features against the
+`BASE_URL` repository variable, or a site you name under Actions → CI → Run workflow.
