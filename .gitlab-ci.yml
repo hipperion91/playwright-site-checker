@@ -1,0 +1,78 @@
+# Checks the site named by the BASE_URL CI/CD variable (Settings > CI/CD > Variables, or "Run pipeline").
+#   verify  Checkstyle, compile and the framework's unit tests: no browser, no site
+#   test    every feature in Chromium, against BASE_URL; skipped when BASE_URL is empty
+#   report  the Allure report, as a downloadable artifact
+
+variables:
+  BASE_URL:
+    value: ""
+    description: The site to check, e.g. https://example.com
+  TAGS:
+    value: ""
+    description: Cucumber tag expression, e.g. @smoke or "not @external". Empty runs everything.
+  MAX_PAGES:
+    value: "50"
+    description: The most pages the crawler opens
+  MAVEN_OPTS: -Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository
+  MAVEN_USER_HOME: $CI_PROJECT_DIR/.m2
+  PLAYWRIGHT_BROWSERS_PATH: $CI_PROJECT_DIR/.cache/ms-playwright
+
+stages: [verify, test, report]
+
+.maven-cache: &maven-cache
+  key:
+    files: [pom.xml, .mvn/wrapper/maven-wrapper.properties]
+  paths: [.m2/]
+
+verify:
+  stage: verify
+  image: eclipse-temurin:21-jdk-noble
+  cache: [*maven-cache]
+  script:
+    - chmod +x mvnw
+    - ./mvnw -B -ntp test "-Dtest=*Test,!RunCucumberTest"
+  artifacts:
+    when: always
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+test:
+  stage: test
+  image: eclipse-temurin:21-jdk-noble
+  needs: [verify]
+  timeout: 60 minutes
+  rules:
+    - if: $BASE_URL != ""
+  cache:
+    - *maven-cache
+    - key: playwright-chromium
+      paths: [.cache/ms-playwright/]
+  script:
+    - chmod +x mvnw
+    - ./mvnw -B -ntp -q test-compile
+    - ./mvnw -B -ntp -q exec:java -Dexec.args="install --with-deps chromium"
+    - ./mvnw -B -ntp test -Dtest=RunCucumberTest -DmaxPages="$MAX_PAGES"
+      ${TAGS:+"-Dcucumber.filter.tags=$TAGS"}
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths: [target/allure-results/, target/cucumber/, target/traces/]
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+report:
+  stage: report
+  image: eclipse-temurin:21-jdk-noble
+  needs: [{ job: test, artifacts: true }]
+  rules:
+    - if: $BASE_URL != ""
+      when: always
+  cache: [*maven-cache]
+  script:
+    - chmod +x mvnw
+    - ./mvnw -B -ntp -q allure:report
+  artifacts:
+    when: always
+    expire_in: 14 days
+    expose_as: Allure report
+    paths: [target/site/allure-maven-plugin/]

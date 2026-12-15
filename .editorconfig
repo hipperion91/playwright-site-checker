@@ -1,0 +1,23 @@
+# Editor settings shared by IntelliJ, VS Code and others: the same layout Checkstyle enforces.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+max_line_length = 120
+
+# Windows scripts need CRLF (see .gitattributes)
+[*.{cmd,bat}]
+end_of_line = crlf
+
+# YAML and JSON read better with two spaces
+[*.{yml,yaml,json}]
+indent_size = 2
+
+# Two trailing spaces are a line break in Markdown
+[*.md]
+trim_trailing_whitespace = false

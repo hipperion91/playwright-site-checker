@@ -1,0 +1,103 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+    The rules every Java file of this project follows. Bound to Maven's validate phase in pom.xml: any violation
+    fails the build. Run alone with: ./mvnw checkstyle:check
+    A rule may be switched off for one line only with a justified comment, e.g.
+        // CHECKSTYLE.SUPPRESS: RegexpSinglelineJava - why it is needed here
+    on the line before it.
+-->
+<module name="Checker">
+    <property name="charset" value="UTF-8"/>
+    <property name="severity" value="error"/>
+    <property name="fileExtensions" value="java"/>
+
+    <!-- One-line, justified exceptions, written on the line before the one they excuse -->
+    <module name="SuppressWithNearbyTextFilter">
+        <property name="nearbyTextPattern" value="CHECKSTYLE\.SUPPRESS: (\w+) - \S.*"/>
+        <property name="checkPattern" value="$1"/>
+        <property name="lineRange" value="1"/>
+    </module>
+
+    <!-- Every package says what it holds -->
+    <module name="JavadocPackage"/>
+
+    <!-- Readable side by side and in a merge request diff -->
+    <module name="LineLength">
+        <property name="max" value="120"/>
+        <property name="ignorePattern" value="^(package|import) "/>
+    </module>
+
+    <module name="FileTabCharacter"/>
+    <module name="NewlineAtEndOfFile">
+        <property name="lineSeparator" value="lf"/>
+    </module>
+
+    <module name="TreeWalker">
+        <!-- Javadoc on every type, constructor and method, private ones included -->
+        <module name="MissingJavadocType">
+            <property name="scope" value="private"/>
+        </module>
+        <module name="MissingJavadocMethod">
+            <property name="scope" value="private"/>
+            <property name="allowMissingPropertyJavadoc" value="false"/>
+            <property name="minLineCount" value="-1"/>
+            <property name="tokens" value="METHOD_DEF, CTOR_DEF, ANNOTATION_FIELD_DEF, COMPACT_CTOR_DEF"/>
+        </module>
+        <module name="JavadocMethod">
+            <property name="accessModifiers" value="public, protected, package, private"/>
+            <property name="allowMissingParamTags" value="false"/>
+            <property name="allowMissingReturnTag" value="false"/>
+            <property name="validateThrows" value="true"/>
+        </module>
+        <module name="JavadocType">
+            <property name="allowMissingParamTags" value="false"/>
+        </module>
+        <module name="InvalidJavadocPosition"/>
+        <module name="NonEmptyAtclauseDescription"/>
+
+        <!-- Imports: no stars, none unused or repeated -->
+        <module name="AvoidStarImport"/>
+        <module name="UnusedImports"/>
+        <module name="RedundantImport"/>
+
+        <!-- Java naming conventions -->
+        <module name="PackageName"/>
+        <module name="TypeName"/>
+        <module name="MethodName"/>
+        <module name="ConstantName"/>
+        <module name="StaticVariableName"/>
+        <module name="MemberName"/>
+        <module name="ParameterName"/>
+        <module name="LambdaParameterName"/>
+        <module name="LocalVariableName"/>
+        <module name="LocalFinalVariableName"/>
+        <module name="CatchParameterName"/>
+        <module name="PatternVariableName"/>
+        <module name="RecordComponentName"/>
+        <module name="ClassTypeParameterName"/>
+        <module name="MethodTypeParameterName"/>
+
+        <!-- Utility classes are final and cannot be instantiated -->
+        <module name="FinalClass"/>
+        <module name="HideUtilityClassConstructor"/>
+
+        <!-- Logs go through SLF4J and reports through Allure, never to the console -->
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="noConsole"/>
+            <property name="format" value="System\.(out|err)\.|\.printStackTrace\(\)"/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Log with SLF4J or attach to the report instead of printing"/>
+        </module>
+        <!-- Waiting a fixed time makes tests slow and flaky: wait for a condition with Playwright instead -->
+        <module name="RegexpSinglelineJava">
+            <property name="id" value="noSleep"/>
+            <property name="format" value="Thread\.sleep\(|\.waitForTimeout\("/>
+            <property name="ignoreComments" value="true"/>
+            <property name="message" value="Wait for a condition with Playwright instead of sleeping"/>
+        </module>
+    </module>
+</module>

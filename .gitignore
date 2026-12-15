@@ -1,0 +1,44 @@
+### Maven ###
+target/
+!.mvn/wrapper/maven-wrapper.jar
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+release.properties
+dependency-reduced-pom.xml
+
+### Test output ###
+allure-results/
+allure-report/
+.allure/
+traces/
+screenshots/
+test-output/
+*.zip
+!.mvn/**/*.zip
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+### Eclipse / VS Code ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.vscode/
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### Local overrides ###
+*.local.properties
+.env
+
+### Python ###
+__pycache__/
